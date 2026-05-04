@@ -1,0 +1,16 @@
+apiVersion: v2
+name: smartbank
+description: SmartBank microservices platform — API Gateway, Auth, Account, Transaction, Notification services with full infrastructure stack
+type: application
+version: 1.0.0
+appVersion: "1.0.1"
+keywords:
+  - banking
+  - microservices
+  - spring-boot
+  - kafka
+  - postgresql
+maintainers:
+  - name: SmartBank Team
+    email: mengchhun232@gmail.com
+dependencies: []

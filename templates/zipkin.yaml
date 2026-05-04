@@ -1,0 +1,60 @@
+{{- if .Values.zipkin.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: zipkin
+  namespace: {{ include "smartbank.namespace" . }}
+  labels:
+    {{- include "smartbank.labels" . | nindent 4 }}
+    app.kubernetes.io/component: zipkin
+spec:
+  ports:
+    - port: {{ .Values.zipkin.service.port }}
+      name: http
+  selector:
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/instance: {{ .Release.Name }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zipkin
+  namespace: {{ include "smartbank.namespace" . }}
+  labels:
+    {{- include "smartbank.labels" . | nindent 4 }}
+    app.kubernetes.io/component: zipkin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: zipkin
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: zipkin
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      serviceAccountName: {{ include "smartbank.serviceAccountName" . }}
+      containers:
+        - name: zipkin
+          image: {{ .Values.zipkin.image }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: {{ .Values.zipkin.service.port }}
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.zipkin.service.port }}
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.zipkin.service.port }}
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.zipkin.resources | nindent 12 }}
+{{- end }}

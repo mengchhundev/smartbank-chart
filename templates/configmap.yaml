@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smartbank-config
+  namespace: {{ include "smartbank.namespace" . }}
+  labels:
+    {{- include "smartbank.labels" . | nindent 4 }}
+data:
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  GIT_COMMIT_SHA: {{ .Values.config.gitCommitSha | quote }}
+  EUREKA_HOST: "discovery-server"
+  EUREKA_PORT: {{ .Values.discoveryServer.service.port | quote }}
+  CONFIG_SERVER_HOST: "config-server"
+  CONFIG_SERVER_PORT: {{ .Values.configServer.service.port | quote }}
+  KAFKA_BOOTSTRAP_SERVERS: {{ include "smartbank.kafkaBootstrap" . | quote }}
+  ZIPKIN_ENDPOINT: {{ include "smartbank.zipkinUrl" . | quote }}
+  REDIS_HOST: "redis"
+  REDIS_PORT: {{ .Values.redis.service.port | quote }}
+  SMTP_HOST: {{ .Values.notificationService.smtp.host | quote }}
+  SMTP_PORT: {{ .Values.notificationService.smtp.port | quote }}
+  SPRING_PROFILES_ACTIVE: "kubernetes"

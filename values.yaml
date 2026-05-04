@@ -1,0 +1,352 @@
+# ============================================================
+# SmartBank Helm Chart — Default Values
+# Override per environment: helm install -f values-prod.yaml
+# ============================================================
+
+global:
+  # Container image registry (Docker Hub username or full registry)
+  imageRegistry: "chhundev"
+  imageTag: "1.0.1"
+  imagePullPolicy: IfNotPresent
+  # Kubernetes namespace (leave empty to use Release.Namespace)
+  namespace: ""
+  # Default StorageClass for PersistentVolumeClaims ("" = cluster default)
+  storageClass: ""
+
+# ============================================================
+# Secrets — override with sealed-secrets or external-secrets
+# ============================================================
+secrets:
+  postgresUser: "smartbank"
+  postgresPassword: "smartbank123"
+  redisPassword: "redis123"
+  jwtSecret: "dGhpcy1pcy1hLXZlcnktbG9uZy1zZWNyZXQta2V5LWZvci1zbWFydC1iYW5r"
+  eurekaPassword: "eureka123"
+  configServerPassword: "config123"
+  smtpUsername: "apikey"
+  smtpPassword: ""
+  telegramEnabled: "true"
+  telegramBotToken: ""
+  telegramDefaultChatId: ""
+
+# ============================================================
+# ConfigMap — non-sensitive runtime configuration
+# ============================================================
+config:
+  logLevel: "INFO"
+  gitCommitSha: "local"
+
+# ============================================================
+# Discovery Server (Eureka)
+# ============================================================
+discoveryServer:
+  enabled: true
+  replicaCount: 1
+  image:
+    name: smartbank-discovery-server
+  service:
+    port: 8761
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "384Mi"
+    limits:
+      cpu: "500m"
+      memory: "768Mi"
+  readinessProbe:
+    initialDelaySeconds: 60
+    periodSeconds: 10
+  livenessProbe:
+    initialDelaySeconds: 90
+    periodSeconds: 30
+
+# ============================================================
+# Config Server
+# ============================================================
+configServer:
+  enabled: true
+  replicaCount: 1
+  image:
+    name: smartbank-config-server
+  service:
+    port: 8888
+  profile: "native"
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+  readinessProbe:
+    initialDelaySeconds: 60
+    periodSeconds: 10
+  livenessProbe:
+    initialDelaySeconds: 90
+    periodSeconds: 30
+
+# ============================================================
+# API Gateway
+# ============================================================
+apiGateway:
+  enabled: true
+  replicaCount: 2
+  image:
+    name: smartbank-api-gateway
+  service:
+    port: 8080
+    type: ClusterIP
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "512Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1Gi"
+  readinessProbe:
+    initialDelaySeconds: 60
+    periodSeconds: 10
+  livenessProbe:
+    initialDelaySeconds: 90
+    periodSeconds: 30
+  jwt:
+    accessTokenExpiration: "900000"
+    refreshTokenExpiration: "604800000"
+
+# ============================================================
+# Auth Service
+# ============================================================
+authService:
+  enabled: true
+  replicaCount: 2
+  image:
+    name: smartbank-auth-service
+  service:
+    port: 8081
+  resources:
+    requests:
+      cpu: "150m"
+      memory: "512Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1Gi"
+  readinessProbe:
+    initialDelaySeconds: 90
+    periodSeconds: 10
+  livenessProbe:
+    initialDelaySeconds: 120
+    periodSeconds: 30
+
+# ============================================================
+# Account Service
+# ============================================================
+accountService:
+  enabled: true
+  replicaCount: 2
+  image:
+    name: smartbank-account-service
+  service:
+    port: 8082
+  resources:
+    requests:
+      cpu: "150m"
+      memory: "512Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1Gi"
+  readinessProbe:
+    initialDelaySeconds: 90
+    periodSeconds: 10
+  livenessProbe:
+    initialDelaySeconds: 120
+    periodSeconds: 30
+
+# ============================================================
+# Transaction Service
+# ============================================================
+transactionService:
+  enabled: true
+  replicaCount: 2
+  image:
+    name: smartbank-transaction-service
+  service:
+    port: 8083
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "512Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1Gi"
+  readinessProbe:
+    initialDelaySeconds: 90
+    periodSeconds: 10
+  livenessProbe:
+    initialDelaySeconds: 120
+    periodSeconds: 30
+
+# ============================================================
+# Notification Service
+# ============================================================
+notificationService:
+  enabled: true
+  replicaCount: 2
+  image:
+    name: smartbank-notification-service
+  service:
+    port: 8085
+  smtp:
+    host: "smtp.sendgrid.net"
+    port: "587"
+  resources:
+    requests:
+      cpu: "150m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+  readinessProbe:
+    initialDelaySeconds: 90
+    periodSeconds: 10
+  livenessProbe:
+    initialDelaySeconds: 120
+    periodSeconds: 30
+
+# ============================================================
+# PostgreSQL — one StatefulSet per service database
+# ============================================================
+postgres:
+  image: "postgres:16-alpine"
+  storage: "2Gi"
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+  auth:
+    enabled: true
+    database: "auth_db"
+    storage: "2Gi"
+
+  account:
+    enabled: true
+    database: "account_db"
+    storage: "2Gi"
+
+  transaction:
+    enabled: true
+    database: "transaction_db"
+    storage: "5Gi"
+
+  notification:
+    enabled: true
+    database: "notification_db"
+    storage: "2Gi"
+
+# ============================================================
+# Redis
+# ============================================================
+redis:
+  enabled: true
+  image: "redis:7-alpine"
+  service:
+    port: 6379
+  storage: "1Gi"
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "256Mi"
+
+# ============================================================
+# Kafka + ZooKeeper
+# ============================================================
+kafka:
+  enabled: true
+  image: "bitnami/kafka:3.7"
+  service:
+    port: 9092
+  storage: "5Gi"
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "512Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1Gi"
+
+zookeeper:
+  enabled: true
+  image: "bitnami/zookeeper:3.9"
+  service:
+    port: 2181
+  storage: "1Gi"
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "256Mi"
+
+# ============================================================
+# Zipkin
+# ============================================================
+zipkin:
+  enabled: true
+  image: "openzipkin/zipkin:3"
+  service:
+    port: 9411
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+# ============================================================
+# Ingress
+# ============================================================
+ingress:
+  enabled: true
+  className: "nginx"
+  host: "api-smartbank.next-step-go.online"
+  tls:
+    enabled: true
+    # cert-manager ClusterIssuer name
+    clusterIssuer: "letsencrypt-prod"
+    secretName: "smartbank-tls"
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/app-root: "/swagger-ui.html"
+
+# ============================================================
+# Horizontal Pod Autoscaler (optional)
+# ============================================================
+hpa:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+# ============================================================
+# Pod Disruption Budget (optional)
+# ============================================================
+pdb:
+  enabled: false
+  minAvailable: 1
+
+# ============================================================
+# ServiceAccount
+# ============================================================
+serviceAccount:
+  create: true
+  name: "smartbank"
+  annotations: {}

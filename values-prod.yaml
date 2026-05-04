@@ -1,0 +1,52 @@
+# ============================================================
+# SmartBank — Production overrides
+# Usage: helm upgrade --install smartbank ./smartbank-chart \
+#          -f values-prod.yaml --namespace smartbank
+# Secrets must be injected via external-secrets or sealed-secrets
+# ============================================================
+
+global:
+  imageTag: "1.0.1"
+  storageClass: "standard"
+
+config:
+  logLevel: "WARN"
+
+# Scale up business services
+apiGateway:
+  replicaCount: 2
+
+authService:
+  replicaCount: 3
+
+accountService:
+  replicaCount: 3
+
+transactionService:
+  replicaCount: 3
+
+notificationService:
+  replicaCount: 2
+
+# Larger storage for production
+postgres:
+  auth:
+    storage: "50Gi"
+  account:
+    storage: "50Gi"
+  transaction:
+    storage: "100Gi"
+  notification:
+    storage: "20Gi"
+
+redis:
+  storage: "5Gi"
+
+kafka:
+  storage: "50Gi"
+
+hpa:
+  enabled: true
+
+pdb:
+  enabled: true

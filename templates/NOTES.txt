@@ -1,0 +1,56 @@
+SmartBank has been deployed!
+
+Release: {{ .Release.Name }}
+Namespace: {{ include "smartbank.namespace" . }}
+Version: {{ .Chart.AppVersion }}
+
+=== Startup Order ===
+Infrastructure services start first (ZooKeeper, Kafka, PostgreSQL, Redis),
+then platform services (Discovery Server, Config Server),
+then business services (Auth, Account, Transaction, Notification),
+and finally the API Gateway.
+
+Allow 3-5 minutes for all pods to reach Running/Ready state.
+
+  kubectl get pods -n {{ include "smartbank.namespace" . }} -w
+
+=== Endpoints ===
+{{- if .Values.ingress.enabled }}
+API Gateway (external):
+  {{- if .Values.ingress.tls.enabled }}
+  https://{{ .Values.ingress.host }}/swagger-ui.html
+  {{- else }}
+  http://{{ .Values.ingress.host }}/swagger-ui.html
+  {{- end }}
+{{- else }}
+API Gateway (port-forward):
+  kubectl port-forward svc/api-gateway {{ .Values.apiGateway.service.port }}:{{ .Values.apiGateway.service.port }} -n {{ include "smartbank.namespace" . }}
+  http://localhost:{{ .Values.apiGateway.service.port }}/swagger-ui.html
+{{- end }}
+
+Discovery Server (Eureka UI):
+  kubectl port-forward svc/discovery-server {{ .Values.discoveryServer.service.port }}:{{ .Values.discoveryServer.service.port }} -n {{ include "smartbank.namespace" . }}
+  http://localhost:{{ .Values.discoveryServer.service.port }}
+
+Zipkin (Tracing):
+  kubectl port-forward svc/zipkin {{ .Values.zipkin.service.port }}:{{ .Values.zipkin.service.port }} -n {{ include "smartbank.namespace" . }}
+  http://localhost:{{ .Values.zipkin.service.port }}
+
+=== Useful Commands ===
+# Watch all pods
+kubectl get pods -n {{ include "smartbank.namespace" . }} -w
+
+# Tail logs for a service
+kubectl logs -f deploy/api-gateway -n {{ include "smartbank.namespace" . }}
+
+# Upgrade with new image tag
+helm upgrade {{ .Release.Name }} ./smartbank-chart \
+  --set global.imageTag=<new-tag> \
+  -n {{ include "smartbank.namespace" . }}
+
+# Upgrade for production
+helm upgrade {{ .Release.Name }} ./smartbank-chart \
+  -f values-prod.yaml \
+  --set secrets.postgresPassword=<secret> \
+  --set secrets.jwtSecret=<secret> \
+  -n {{ include "smartbank.namespace" . }}
